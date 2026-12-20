@@ -12,19 +12,19 @@
 
   /* ── 글꼴 (모두 상업용 무료) ── */
   const FONTS = {
-    gugi:      { family:'Gugi',          google:'Gugi',                   weight:0,   mul:1.00, stack:"'Gugi','Jua',sans-serif" },
-    jua:       { family:'Jua',           google:'Jua',                    weight:0,   mul:0.98, stack:"'Jua','Gugi',sans-serif" },
-    notosans:  { family:'Noto Sans KR',  google:'Noto+Sans+KR:wght@900',  weight:900, mul:0.92, stack:"'Noto Sans KR','Pretendard',sans-serif" },
-    notoserif: { family:'Noto Serif KR', google:'Noto+Serif+KR:wght@900', weight:900, mul:0.94, stack:"'Noto Serif KR',serif" },
-    chosun:    { family:'ChosunGs',      google:null,                     weight:0,   mul:1.00, stack:"'ChosunGs','Noto Serif KR',serif", local:true },
+    gugi:      { family:'Gugi',        google:'Gugi',                  weight:0,   mul:1.00, stack:"'Gugi','Jua',sans-serif" },
+    jua:       { family:'Jua',         google:'Jua',                   weight:0,   mul:0.98, stack:"'Jua','Gugi',sans-serif" },
+    notosans:  { family:'Noto Sans KR',google:'Noto+Sans+KR:wght@900', weight:900, mul:0.92, stack:"'Noto Sans KR','Pretendard',sans-serif" },
+    hahmlet:   { family:'Hahmlet',     google:'Hahmlet:wght@900',      weight:900, mul:0.93, stack:"'Hahmlet','Noto Serif KR',serif" },
+    chosun:    { family:'ChosunGs',    google:null,                    weight:0,   mul:1.00, stack:"'ChosunGs','Hahmlet',serif", local:true },
   };
 
   /* ── 디자인 스타일 5종 ── */
   const STYLES = [
     { id:'hand',     name:'손도장',      desc:'굵고 귀여운 지글지글', font:'gugi',      stroke:9, border:4.8, rough:60, speck:44, bleed:36, ink:'#E5190F', radius:18, jitter:1.5, rtl:false },
     { id:'modern',   name:'기본 직인',   desc:'깔끔한 고딕',          font:'notosans',  stroke:2, border:5.4, rough:14, speck:12, bleed:10, ink:'#D6281F', radius:9,  jitter:0,   rtl:false },
-    { id:'old',      name:'옛날 도장',   desc:'조선 궁서체 · 고풍',   font:'chosun',    stroke:6, border:6.6, rough:60, speck:44, bleed:28, ink:'#C4161C', radius:3,  jitter:0,   rtl:true  },
-    { id:'official', name:'관인 · 법인', desc:'반듯한 명조 직인',     font:'notoserif', stroke:4, border:5.6, rough:8,  speck:6,  bleed:6,  ink:'#C8102E', radius:0,  jitter:0,   rtl:false },
+    { id:'old',      name:'옛날 도장',   desc:'궁서체 · 오른→왼 세로열', font:'chosun',  stroke:6, border:6.6, rough:60, speck:44, bleed:28, ink:'#C4161C', radius:3,  jitter:0,   rtl:true  },
+    { id:'official', name:'관인 · 법인', desc:'두 줄 테두리 · 반듯한 명조', font:'hahmlet', stroke:3, border:5.2, rough:10, speck:8,  bleed:8,  ink:'#C8102E', radius:0,  jitter:0,   rtl:false, double:true },
     { id:'cute',     name:'동글 손글씨', desc:'주아 · 캐주얼',        font:'jua',       stroke:8, border:5.2, rough:46, speck:26, bleed:34, ink:'#E2451C', radius:24, jitter:4,   rtl:false },
   ];
   const styleOf = (id) => STYLES.find(s => s.id === id) || STYLES[0];
@@ -123,27 +123,44 @@
   }
 
   /* ── 도형·글자 영역 ── */
+  function borderMetrics(c) {
+    const T = c.border;
+    if (!c.double) return { T, innerT: 0, gap: 0 };
+    return { T, innerT: Math.max(0.9, T * 0.28), gap: 1.5 };
+  }
   function geometry(c, lay) {
     const T = c.border, m = 1.2;
+    const { innerT, gap } = borderMetrics(c);
     if (c.shape === 'circle') {
-      const R = 48 - T;
+      const R = 48 - T - (c.double ? gap + innerT + 0.8 : 0);
       if (lay.rows === 1) {
-        return { x0: 50 - R * 0.86, y0: 50 - R * 0.55, x1: 50 + R * 0.86, y1: 50 + R * 0.55 };
+        return { x0: 50 - R * 0.84, y0: 50 - R * 0.54, x1: 50 + R * 0.84, y1: 50 + R * 0.54 };
       }
-      const half = R * 0.68;
+      const half = R * (lay.rows <= 2 ? 0.72 : 0.64);
       return { x0: 50 - half, y0: 50 - half, x1: 50 + half, y1: 50 + half };
     }
-    const pad = 1.0;
+    const pad = c.double ? gap + innerT + 0.9 : 1.0;
     return { x0: m + T + pad, y0: m + T + pad, x1: 100 - m - T - pad, y1: 100 - m - T - pad };
   }
   function shapeMarkup(c) {
     const T = c.border, m = 1.2, sw = T.toFixed(2), ink = c.ink;
+    const { innerT, gap } = borderMetrics(c);
     if (c.shape === 'circle') {
-      return `<circle cx="50" cy="50" r="${(48 - T / 2).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
+      let s = `<circle cx="50" cy="50" r="${(48 - T / 2).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
+      if (c.double) {
+        const rin = 48 - T - gap - innerT / 2;
+        s += `<circle cx="50" cy="50" r="${rin.toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${innerT.toFixed(2)}"/>`;
+      }
+      return s;
     }
     const rx = c.radius;
     const s = 100 - 2 * m - T;
-    return `<rect x="${(m + T / 2).toFixed(2)}" y="${(m + T / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rx}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
+    let out = `<rect x="${(m + T / 2).toFixed(2)}" y="${(m + T / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rx}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
+    if (c.double) {
+      const ins = m + T + gap, sz = 100 - 2 * ins;
+      out += `<rect x="${ins.toFixed(2)}" y="${ins.toFixed(2)}" width="${sz.toFixed(2)}" height="${sz.toFixed(2)}" rx="${Math.max(0, rx - gap * 0.6).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${innerT.toFixed(2)}"/>`;
+    }
+    return out;
   }
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -230,7 +247,7 @@
     return {
       style: st, font: f, text, grid, shape, ink, seed,
       stroke: use.stroke, border: use.border, rough: use.rough, speck: use.speck, bleed: use.bleed,
-      radius: st.radius, jitter: st.jitter, rtl: st.rtl, fam: f.stack,
+      radius: st.radius, jitter: st.jitter, rtl: st.rtl, double: !!st.double, fam: f.stack,
     };
   }
   function cfg(styleId, live) {
