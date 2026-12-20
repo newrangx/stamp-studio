@@ -16,7 +16,7 @@
     jua:       { family:'Jua',         google:'Jua',                   weight:0,   mul:0.98, stack:"'Jua','Gugi',sans-serif" },
     notosans:  { family:'Noto Sans KR',google:'Noto+Sans+KR:wght@900', weight:900, mul:0.92, stack:"'Noto Sans KR','Pretendard',sans-serif" },
     hahmlet:   { family:'Hahmlet',     google:'Hahmlet:wght@900',      weight:900, mul:0.93, stack:"'Hahmlet','Noto Serif KR',serif" },
-    chosun:    { family:'ChosunGs',    google:null,                    weight:0,   mul:1.00, stack:"'ChosunGs','Hahmlet',serif", local:true },
+    chosun:    { family:'ChosunGs',    google:null,                    weight:0,   mul:1.08, stack:"'ChosunGs','Hahmlet',serif", local:true },
   };
 
   /* ── 디자인 스타일 5종 ── */
