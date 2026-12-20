@@ -261,10 +261,11 @@
 
   /* ── 렌더 ── */
   const bigEl = $('stampBig');
+  let uid = 0;   // 매 렌더마다 필터 id를 새로 발급 (같은 id 재사용 시 브라우저 캐시로 생기는 잔상 방지)
   function render() {
     const c = cfg(state.style, true);
     const lay = layout(c);
-    bigEl.innerHTML = buildSvg(c, { suffix: 'p' });
+    bigEl.innerHTML = buildSvg(c, { suffix: 'p' + (++uid) });
     const gridTxt = `${lay.rows}줄 × ${lay.cols}자`;
     const chip = $('gridChip');
     if (lay.mode === 'manual') chip.textContent = `직접 줄바꿈 · ${lay.rows}줄`;
@@ -282,7 +283,7 @@
       const on = st.id === state.style;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.querySelector('.th').innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id });
+      b.querySelector('.th').innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id + '-' + (++uid) });
     });
   }
 
@@ -493,7 +494,7 @@
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'recent-item'; b.title = '이 설정 불러오기';
       b.setAttribute('aria-label', `최근 도장 불러오기: ${s.text}`);
-      b.innerHTML = buildSvg(cfgFromState(s), { suffix: 'r' + i });
+      b.innerHTML = buildSvg(cfgFromState(s), { suffix: 'r' + i + '-' + (++uid) });
       b.addEventListener('click', () => {
         Object.assign(state, sanitizeState(it.s));
         if (styleOf(state.style).font === 'chosun') loadOldFont().catch(() => {});
