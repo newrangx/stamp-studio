@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>도장 만들기 · 직인 스타일 스튜디오</title>
-<meta name="description" content="글자만 넣으면 바로 완성. 사각형·동그라미 도장에 5가지 스타일(손도장·기본 직인·옛날 도장·관인·동글 손글씨)을 눌러 비교하고 투명 배경 PNG(1024px)·SVG로 저장합니다.">
+<meta name="description" content="한글만 넣으면 바로 완성. 뉴랑마켓 기본 글자로 14가지 스타일(한전서·실전서·음각·음양각·신고인체·관인·고인체·낙관·손도장·캘리)을 눌러 비교하고 사각형·동그라미 도장을 투명 PNG(1024px)·SVG로 저장합니다.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
@@ -12,15 +12,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gugi&family=Jua&family=Noto+Sans+KR:wght@900&family=Hahmlet:wght@900&display=swap">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gugi&family=Jua&family=Noto+Sans+KR:wght@900&family=Hahmlet:wght@900&family=Gasoek+One&family=Do+Hyeon&family=Song+Myung&family=East+Sea+Dokdo&display=swap">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
     <div class="brand">
       <h1>도장 만들기 <span class="h1-sub">직인 스타일 스튜디오</span></h1>
-      <p class="sub">글자만 넣으면 끝 · 5가지 디자인 스타일 · 사각형·동그라미 · 투명 PNG/SVG</p>
+      <p class="sub">한글만 넣으면 끝 · 14가지 디자인 스타일 · 사각형·동그라미 · 투명 PNG/SVG</p>
     </div>
     <div class="top-act">
       <a class="ghost link back-cert" href="https://newrangx.github.io/mini-cert-studio/" target="_blank" rel="noopener">🏅 미니 상장 만들기로 돌아가기</a>
@@ -38,16 +38,17 @@
 
     <div class="grp first">
       <h2 class="grp-t">1. 도장에 넣을 글자</h2>
-      <textarea id="stampText" class="inp text-in" rows="1" maxlength="40" placeholder="이름 · 상호 · 문구 (예: 당근서비스)" spellcheck="false">당근서비스</textarea>
+      <textarea id="stampText" class="inp text-in" rows="1" maxlength="40" placeholder="이름 · 상호 (예: 뉴랑마켓)" spellcheck="false" autocomplete="off">뉴랑마켓</textarea>
       <div class="chips" id="examples">
-        <button type="button" class="chip" data-t="당근서비스">당근서비스</button>
-        <button type="button" class="chip" data-t="봉천동크로키회">봉천동크로키회</button>
         <button type="button" class="chip" data-t="뉴랑마켓">뉴랑마켓</button>
         <button type="button" class="chip" data-t="홍길동">홍길동</button>
         <button type="button" class="chip" data-t="김혜민">김혜민</button>
+        <button type="button" class="chip" data-t="한사랑">한사랑</button>
+        <button type="button" class="chip" data-t="당근서비스">당근서비스</button>
+        <button type="button" class="chip" data-t="봉천동크로키">봉천동크로키</button>
       </div>
       <div class="grid-row">
-        <span class="grid-chip" id="gridChip">자동 격자 · 2줄 × 3자</span>
+        <span class="grid-chip" id="gridChip">자동 격자 · 2줄 × 2자</span>
         <select id="gridSel" class="inp small" aria-label="글자 배치">
           <option value="auto">자동 격자</option>
           <option value="1x2">1줄 × 2자</option>
@@ -65,7 +66,7 @@
           <option value="4x4">4줄 × 4자</option>
         </select>
       </div>
-      <p class="hint">Enter로 줄을 직접 나눌 수 있어요. 글자 수에 맞춰 2×2·2×3·3×3 격자가 자동으로 잡힙니다.</p>
+      <p class="hint" id="textHint" data-def="한글만 넣을 수 있습니다(숫자·영문·한자는 제외). Enter로 줄을 직접 나눌 수 있고, 글자 수에 맞춰 2×2·2×3·3×3 격자가 자동으로 잡힙니다.">한글만 넣을 수 있습니다(숫자·영문·한자는 제외). Enter로 줄을 직접 나눌 수 있고, 글자 수에 맞춰 2×2·2×3·3×3 격자가 자동으로 잡힙니다.</p>
     </div>
 
     <div class="grp">
@@ -83,52 +84,53 @@
     </div>
 
     <div class="grp">
-      <h2 class="grp-t">3. 디자인 스타일 <span class="grp-note">5가지 · 눌러서 비교</span></h2>
+      <h2 class="grp-t">3. 디자인 스타일 <span class="grp-note">14가지 · 눌러서 비교</span></h2>
       <div class="style-grid" id="styleGrid" role="group" aria-label="디자인 스타일 선택"></div>
+      <p class="hint"><b>한전서·실전서</b>는 HJ한전서A·B 폰트를 쓰지 않고 그 느낌만 참고해 직접 그린 전서풍 도형입니다. 양각(빨간 글씨)·음각(흰 글씨)·음양각을 모두 고를 수 있습니다.</p>
     </div>
 
     <div class="grp">
       <h2 class="grp-t">4. 인주 색</h2>
       <div class="sw-row" id="inkPresets">
-        <button type="button" class="ink-sw on" data-c="#E5190F" style="--c:#E5190F" title="인주 빨강" aria-label="인주 빨강"></button>
+        <button type="button" class="ink-sw on" data-c="#D81F16" style="--c:#D81F16" title="인주 빨강" aria-label="인주 빨강"></button>
         <button type="button" class="ink-sw" data-c="#C8102E" style="--c:#C8102E" title="진홍" aria-label="진홍"></button>
         <button type="button" class="ink-sw" data-c="#E8631C" style="--c:#E8631C" title="주홍" aria-label="주홍"></button>
         <button type="button" class="ink-sw" data-c="#1D4FA3" style="--c:#1D4FA3" title="청인" aria-label="청인"></button>
         <button type="button" class="ink-sw" data-c="#2B2B2B" style="--c:#2B2B2B" title="흑인" aria-label="흑인"></button>
-        <label class="ink-pick" title="직접 고르기"><input type="color" id="inkColor" value="#E5190F" aria-label="직접 고르기"><span>직접</span></label>
+        <label class="ink-pick" title="직접 고르기"><input type="color" id="inkColor" value="#D81F16" aria-label="직접 고르기"><span>직접</span></label>
       </div>
     </div>
 
     <details class="grp adv" id="advBox">
       <summary class="adv-sum">세부 조정 <span>획 굵기 · 테두리 두께 · 인주 질감</span></summary>
       <div class="adv-body">
-        <label class="sl-l">획 굵기 <b id="strokeVal">9%</b>
-          <input id="stroke" type="range" min="0" max="16" step="1" value="9">
+        <label class="sl-l">획 굵기 <b id="strokeVal">10.5%</b>
+          <input id="stroke" type="range" min="0" max="16" step="0.5" value="10.5">
         </label>
-        <label class="sl-l">테두리 두께 <b id="borderVal">4.8%</b>
-          <input id="border" type="range" min="2" max="9" step="0.2" value="4.8">
+        <label class="sl-l">테두리 두께 <b id="borderVal">6.2%</b>
+          <input id="border" type="range" min="2" max="9" step="0.2" value="6.2">
         </label>
-        <label class="sl-l">지글지글 거친 테두리 <b id="roughVal">60%</b>
-          <input id="rough" type="range" min="0" max="100" step="1" value="60">
+        <label class="sl-l">지글지글 거친 테두리 <b id="roughVal">8%</b>
+          <input id="rough" type="range" min="0" max="100" step="1" value="8">
         </label>
-        <label class="sl-l">인주 알갱이 (희끄무레 구멍) <b id="speckVal">44%</b>
-          <input id="speck" type="range" min="0" max="100" step="1" value="44">
+        <label class="sl-l">인주 알갱이 (희끄무레 구멍) <b id="speckVal">10%</b>
+          <input id="speck" type="range" min="0" max="100" step="1" value="10">
         </label>
-        <label class="sl-l">번짐 (가장자리 퍼짐) <b id="bleedVal">36%</b>
-          <input id="bleed" type="range" min="0" max="100" step="1" value="36">
+        <label class="sl-l">번짐 (가장자리 퍼짐) <b id="bleedVal">6%</b>
+          <input id="bleed" type="range" min="0" max="100" step="1" value="6">
         </label>
         <button type="button" class="btn-s wide" id="reseed">🎲 질감 무늬 다시 뽑기</button>
-        <p class="hint">스타일을 바꾸면 세부 값도 그 스타일에 맞게 자동으로 바뀝니다.</p>
+        <p class="hint">스타일을 바꾸면 세부 값도 그 스타일에 맞게 자동으로 바뀝니다. 음각 스타일은 테두리 대신 빨간 바탕의 모서리 모양이 바뀝니다.</p>
       </div>
     </details>
 
-    <p class="hint credit">글꼴: 구기·주아·노토 산스 KR·햄렛 (Google Fonts, 무료) · 조선궁서체 (눈누, 조선일보 무료 배포)</p>
+    <p class="hint credit">글꼴: 구기·주아·노토 산스 KR·햄렛·가소엑 원·도현·송명·동해독도 (Google Fonts, 무료) · 조선궁서체 (눈누, 조선일보 무료 배포) · 한전서·실전서 = 자체 제작 기하 도형(저작권 폰트 미사용)</p>
   </section>
 
   <!-- ─── 미리보기 ─── -->
   <section class="stage" aria-label="도장 미리보기">
     <div class="stage-bar">
-      <div class="stage-info"><b id="stageGrid">2줄 × 3자</b><span id="stageInfo">· 사각형 · 손도장 · 표준 15mm</span></div>
+      <div class="stage-info"><b id="stageGrid">2줄 × 2자</b><span id="stageInfo">· 사각형 · 한전서 · 표준 15mm</span></div>
       <span class="std-chip">표준 크기 15mm 고정</span>
     </div>
 
@@ -155,6 +157,6 @@
 </main>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
