@@ -185,7 +185,8 @@
         const dy = (rnd(i + 90, c.seed) * 2 - 1) * c.jitter * 0.35;
         tr = ` transform="rotate(${ang.toFixed(2)} ${cx.toFixed(2)} ${cy.toFixed(2)}) translate(${dx.toFixed(2)} ${dy.toFixed(2)})"`;
       }
-      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${c.fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${c.ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"${tr}>${esc(it.chr)}</text>`;
+      // paint-order는 쓰지 않음: Chrome에서 변형(rotate)된 텍스트 + paint-order 조합 시 가는 잔상 줄이 그려지는 버그가 있음 (fill·stroke 같은 색이라 모양 차이 없음)
+      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${c.fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${c.ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"${tr}>${esc(it.chr)}</text>`;
     });
     return out;
   }
