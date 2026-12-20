@@ -263,10 +263,17 @@
   /* ── 렌더 ── */
   const bigEl = $('stampBig');
   let uid = 0;   // 매 렌더마다 필터 id를 새로 발급 (같은 id 재사용 시 브라우저 캐시로 생기는 잔상 방지)
+  // innerHTML로 파싱된 SVG의 transform 텍스트는 Chrome에서 첫 페인트에 가는 잔상 줄이 생길 수 있어
+  // DOM API로 같은 값을 다시 설정해 레이아웃 캐시를 정리한다.
+  function refreshTextTransforms(root) {
+    if (!root) return;
+    root.querySelectorAll('text[transform]').forEach(t => { t.setAttribute('transform', t.getAttribute('transform')); });
+  }
   function render() {
     const c = cfg(state.style, true);
     const lay = layout(c);
     bigEl.innerHTML = buildSvg(c, { suffix: 'p' + (++uid) });
+    refreshTextTransforms(bigEl);
     const gridTxt = `${lay.rows}줄 × ${lay.cols}자`;
     const chip = $('gridChip');
     if (lay.mode === 'manual') chip.textContent = `직접 줄바꿈 · ${lay.rows}줄`;
@@ -284,7 +291,9 @@
       const on = st.id === state.style;
       b.classList.toggle('on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
-      b.querySelector('.th').innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id + '-' + (++uid) });
+      const th = b.querySelector('.th');
+      th.innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id + '-' + (++uid) });
+      refreshTextTransforms(th);
     });
   }
 
@@ -496,6 +505,7 @@
       b.type = 'button'; b.className = 'recent-item'; b.title = '이 설정 불러오기';
       b.setAttribute('aria-label', `최근 도장 불러오기: ${s.text}`);
       b.innerHTML = buildSvg(cfgFromState(s), { suffix: 'r' + i + '-' + (++uid) });
+      refreshTextTransforms(b);
       b.addEventListener('click', () => {
         Object.assign(state, sanitizeState(it.s));
         if (styleOf(state.style).font === 'chosun') loadOldFont().catch(() => {});
