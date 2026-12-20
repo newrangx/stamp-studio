@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>도장 만들기 · 직인 시안 스튜디오</title>
-<meta name="description" content="글자를 넣으면 바로 굵고 둥근 손도장 직인이 만들어집니다. 글자 수에 맞춰 격자가 자동으로 잡히고 투명 배경 PNG·SVG로 저장.">
+<title>도장 만들기 · 직인 스타일 스튜디오</title>
+<meta name="description" content="글자만 넣으면 바로 완성. 사각형·동그라미 도장에 5가지 스타일(손도장·기본 직인·옛날 도장·관인·동글 손글씨)을 눌러 비교하고 투명 배경 PNG(1024px)·SVG로 저장합니다.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#F4F6F8" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)">
@@ -12,15 +12,15 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gugi&family=Bagel+Fat+One&family=Jua&family=Black+Han+Sans&family=Do+Hyeon&family=Dongle:wght@700&family=Gaegu:wght@700&family=Noto+Serif+KR:wght@900&family=Nanum+Myeongjo:wght@800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gugi&family=Jua&family=Noto+Sans+KR:wght@900&family=Noto+Serif+KR:wght@900&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="top">
   <div class="top-in">
     <div class="brand">
-      <h1>도장 만들기 <span class="h1-sub">직인 시안 스튜디오</span></h1>
-      <p class="sub">글자를 넣으면 바로 도장이 만들어집니다 · 굵고 둥근 손도장 질감 · 투명 PNG/SVG</p>
+      <h1>도장 만들기 <span class="h1-sub">직인 스타일 스튜디오</span></h1>
+      <p class="sub">글자만 넣으면 끝 · 5가지 디자인 스타일 · 사각형·동그라미 · 투명 PNG/SVG</p>
     </div>
     <div class="top-act">
       <a class="ghost link back-cert" href="https://newrangx.github.io/mini-cert-studio/" target="_blank" rel="noopener">🏅 미니 상장 만들기로 돌아가기</a>
@@ -48,7 +48,7 @@
       </div>
       <div class="grid-row">
         <span class="grid-chip" id="gridChip">자동 격자 · 2줄 × 3자</span>
-        <select id="gridSel" class="inp small">
+        <select id="gridSel" class="inp small" aria-label="글자 배치">
           <option value="auto">자동 격자</option>
           <option value="1x2">1줄 × 2자</option>
           <option value="1x3">1줄 × 3자</option>
@@ -65,118 +65,86 @@
           <option value="4x4">4줄 × 4자</option>
         </select>
       </div>
-      <p class="hint">Enter로 줄을 직접 나눌 수 있어요. 글자 수에 맞춰 2×2·2×3·3×3 격자가 자동으로 잡히고, 격자는 직접 골라도 됩니다.</p>
+      <p class="hint">Enter로 줄을 직접 나눌 수 있어요. 글자 수에 맞춰 2×2·2×3·3×3 격자가 자동으로 잡힙니다.</p>
     </div>
 
     <div class="grp">
       <h2 class="grp-t">2. 도장 모양</h2>
-      <div class="shape-grid" id="shapeGrid">
-        <button type="button" class="shape-b on" data-shape="round">
-          <svg viewBox="0 0 40 40" width="30" height="30"><rect x="5" y="5" width="30" height="30" rx="9" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
-          <span>둥근 사각</span><em>수제 느낌</em>
+      <div class="shape-grid" id="shapeGrid" role="group" aria-label="도장 모양 선택">
+        <button type="button" class="shape-b on" data-shape="square" aria-pressed="true">
+          <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
+          <span>사각형</span><em>정사각 직인</em>
         </button>
-        <button type="button" class="shape-b" data-shape="square">
-          <svg viewBox="0 0 40 40" width="30" height="30"><rect x="5" y="5" width="30" height="30" rx="1" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
-          <span>각진 사각</span><em>반듯한 직인</em>
-        </button>
-        <button type="button" class="shape-b" data-shape="circle">
-          <svg viewBox="0 0 40 40" width="30" height="30"><circle cx="20" cy="20" r="15.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
-          <span>원형</span><em>기본형</em>
-        </button>
-        <button type="button" class="shape-b" data-shape="ellipse">
-          <svg viewBox="0 0 40 40" width="30" height="30"><ellipse cx="20" cy="20" rx="17" ry="12.5" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
-          <span>타원형</span><em>이름 세로형</em>
+        <button type="button" class="shape-b" data-shape="circle" aria-pressed="false">
+          <svg viewBox="0 0 40 40" width="32" height="32" aria-hidden="true"><circle cx="20" cy="20" r="14.6" fill="none" stroke="currentColor" stroke-width="3.4"/></svg>
+          <span>동그라미</span><em>원형 직인</em>
         </button>
       </div>
-      <label class="sl-l" id="radiusRow">모서리 곡률 <b id="radiusVal">14</b>
-        <input id="radius" type="range" min="0" max="30" step="1" value="14">
-      </label>
-      <label class="sl-l">테두리 두께 <b id="borderVal">4.6%</b>
-        <input id="border" type="range" min="2" max="9" step="0.2" value="4.6">
-      </label>
     </div>
 
     <div class="grp">
-      <h2 class="grp-t">3. 서체와 획 굵기</h2>
-      <select id="fontSel" class="inp"></select>
-      <label class="sl-l">획 굵기 <b id="strokeVal">8%</b>
-        <input id="stroke" type="range" min="0" max="16" step="1" value="8">
-      </label>
-      <p class="hint">참고 도장처럼 굵고 귀여운 획은 구기·베이글팻원·주아에 획을 더해 만듭니다.</p>
+      <h2 class="grp-t">3. 디자인 스타일 <span class="grp-note">5가지 · 눌러서 비교</span></h2>
+      <div class="style-grid" id="styleGrid" role="group" aria-label="디자인 스타일 선택"></div>
     </div>
 
     <div class="grp">
       <h2 class="grp-t">4. 인주 색</h2>
       <div class="sw-row" id="inkPresets">
-        <button type="button" class="ink-sw on" data-c="#E5190F" style="--c:#E5190F" title="인주 빨강"></button>
-        <button type="button" class="ink-sw" data-c="#C8102E" style="--c:#C8102E" title="진홍"></button>
-        <button type="button" class="ink-sw" data-c="#E8631C" style="--c:#E8631C" title="주홍"></button>
-        <button type="button" class="ink-sw" data-c="#1D4FA3" style="--c:#1D4FA3" title="청인"></button>
-        <button type="button" class="ink-sw" data-c="#2B2B2B" style="--c:#2B2B2B" title="흑인"></button>
-        <label class="ink-pick" title="직접 고르기"><input type="color" id="inkColor" value="#E5190F"><span>직접</span></label>
+        <button type="button" class="ink-sw on" data-c="#E5190F" style="--c:#E5190F" title="인주 빨강" aria-label="인주 빨강"></button>
+        <button type="button" class="ink-sw" data-c="#C8102E" style="--c:#C8102E" title="진홍" aria-label="진홍"></button>
+        <button type="button" class="ink-sw" data-c="#E8631C" style="--c:#E8631C" title="주홍" aria-label="주홍"></button>
+        <button type="button" class="ink-sw" data-c="#1D4FA3" style="--c:#1D4FA3" title="청인" aria-label="청인"></button>
+        <button type="button" class="ink-sw" data-c="#2B2B2B" style="--c:#2B2B2B" title="흑인" aria-label="흑인"></button>
+        <label class="ink-pick" title="직접 고르기"><input type="color" id="inkColor" value="#E5190F" aria-label="직접 고르기"><span>직접</span></label>
       </div>
     </div>
 
-    <div class="grp">
-      <h2 class="grp-t">5. 손도장 질감</h2>
-      <label class="sl-l">지글지글 거친 테두리 <b id="roughVal">55%</b>
-        <input id="rough" type="range" min="0" max="100" step="1" value="55">
-      </label>
-      <label class="sl-l">인주 알갱이 (희끄무레 구멍) <b id="speckVal">45%</b>
-        <input id="speck" type="range" min="0" max="100" step="1" value="45">
-      </label>
-      <label class="sl-l">번짐 (가장자리 퍼짐) <b id="bleedVal">35%</b>
-        <input id="bleed" type="range" min="0" max="100" step="1" value="35">
-      </label>
-      <button type="button" class="btn-s wide" id="reseed">🎲 질감 무늬 다시 뽑기</button>
-    </div>
+    <details class="grp adv" id="advBox">
+      <summary class="adv-sum">세부 조정 <span>획 굵기 · 테두리 두께 · 인주 질감</span></summary>
+      <div class="adv-body">
+        <label class="sl-l">획 굵기 <b id="strokeVal">9%</b>
+          <input id="stroke" type="range" min="0" max="16" step="1" value="9">
+        </label>
+        <label class="sl-l">테두리 두께 <b id="borderVal">4.8%</b>
+          <input id="border" type="range" min="2" max="9" step="0.2" value="4.8">
+        </label>
+        <label class="sl-l">지글지글 거친 테두리 <b id="roughVal">60%</b>
+          <input id="rough" type="range" min="0" max="100" step="1" value="60">
+        </label>
+        <label class="sl-l">인주 알갱이 (희끄무레 구멍) <b id="speckVal">44%</b>
+          <input id="speck" type="range" min="0" max="100" step="1" value="44">
+        </label>
+        <label class="sl-l">번짐 (가장자리 퍼짐) <b id="bleedVal">36%</b>
+          <input id="bleed" type="range" min="0" max="100" step="1" value="36">
+        </label>
+        <button type="button" class="btn-s wide" id="reseed">🎲 질감 무늬 다시 뽑기</button>
+        <p class="hint">스타일을 바꾸면 세부 값도 그 스타일에 맞게 자동으로 바뀝니다.</p>
+      </div>
+    </details>
 
-    <div class="grp">
-      <h2 class="grp-t">6. 도장 크기 (실물 기준)</h2>
-      <select id="sizeSel" class="inp">
-        <option value="12">12mm · 아주 작은 도장</option>
-        <option value="15" selected>15mm · 미니 상장 기본</option>
-        <option value="18">18mm</option>
-        <option value="20">20mm · 일반 직인</option>
-        <option value="24">24mm</option>
-        <option value="30">30mm</option>
-      </select>
-      <p class="hint">실제 출력 크기는 저장한 PNG를 몇 mm로 인쇄하느냐로 정해집니다. 미리보기 오른쪽 아래에서 12·15mm 실물 크기를 같이 확인하세요.</p>
-    </div>
+    <p class="hint credit">글꼴: 구기·주아·노토 산스/세리프 KR (Google Fonts, 무료) · 조선궁서체 (눈누, 조선일보 무료 배포)</p>
   </section>
 
   <!-- ─── 미리보기 ─── -->
   <section class="stage" aria-label="도장 미리보기">
     <div class="stage-bar">
-      <div class="stage-info"><b id="stageGrid">2줄 × 3자</b><span id="stageInfo">· 둥근 사각 · 구기 · 15mm</span></div>
-      <button type="button" class="btn-s" id="sizeToggle">실물 크기로 보기</button>
+      <div class="stage-info"><b id="stageGrid">2줄 × 3자</b><span id="stageInfo">· 사각형 · 손도장 · 표준 15mm</span></div>
+      <span class="std-chip">표준 크기 15mm 고정</span>
     </div>
 
     <div class="preview-hold" id="previewHold">
       <div class="stamp-big" id="stampBig"></div>
     </div>
 
-    <div class="small-row" aria-label="작은 크기 확인">
-      <div class="small-item"><div class="stamp-mini" id="mini10" style="width:10mm;height:10mm"></div><span>10mm</span></div>
-      <div class="small-item"><div class="stamp-mini" id="mini12" style="width:12mm;height:12mm"></div><span>12mm</span></div>
-      <div class="small-item"><div class="stamp-mini" id="mini15" style="width:15mm;height:15mm"></div><span>15mm · 기본</span></div>
-      <div class="small-note">실물 인쇄 크기 그대로 (화면 96dpi 기준)</div>
-    </div>
-
     <div class="stage-foot">
       <div class="exp-row">
-        <select id="pngSize" class="inp small">
-          <option value="512">512×512 px</option>
-          <option value="1024" selected>1024×1024 px</option>
-          <option value="2048">2048×2048 px</option>
-        </select>
-        <button type="button" class="btn-primary" id="savePng">투명 PNG 저장</button>
+        <button type="button" class="btn-primary" id="savePng">투명 PNG 저장 <small>1024×1024</small></button>
         <button type="button" class="btn-s" id="saveSvg">SVG 저장</button>
       </div>
       <div class="exp-row second">
         <button type="button" class="btn-s wide cert" id="sendCert">🏅 미니 상장에 넣기 (저장 후 이동)</button>
       </div>
-      <p class="hint">배경 투명 · 워터마크 없음. “미니 상장에 넣기”를 누르면 <b>mini-cert-studio</b>의 도장 영역에서 ‘도장 스튜디오에서 최근 도장 불러오기’로 바로 적용됩니다.</p>
+      <p class="hint">배경 투명 · 워터마크 없음. PNG는 1024×1024px 고정, SVG는 벡터라 인쇄 크기를 자유롭게 키울 수 있습니다. “미니 상장에 넣기”는 <b>mini-cert-studio</b>의 ‘도장 스튜디오에서 최근 도장 불러오기’로 이어집니다.</p>
     </div>
 
     <div class="recent" id="recentWrap" hidden>

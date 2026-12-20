@@ -1,50 +1,67 @@
-/* 도장 만들기 · 직인 시안 스튜디오
- * 입력 → 즉시 SVG(필터: feTurbulence + feDisplacementMap) 재생성
- * SVG 하나로 미리보기 / SVG 저장 / PNG(글꼴 서브셋 내장 후 래스터화) 저장
+/* 도장 만들기 · 직인 스타일 스튜디오
+ * 글자 → 실시간 SVG(사각형/동그라미 × 5가지 스타일) → 투명 PNG(1024px 고정) / SVG 저장
+ * SVG 하나(필터: feTurbulence + feDisplacementMap + 스페클 + 번짐)로 미리보기·저장 공유
  */
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
   const CERT_URL = 'https://newrangx.github.io/mini-cert-studio/';
+  const STD_MM = 15;          // 도장 크기는 표준 15mm 하나로 고정
+  const PNG_PX = 1024;        // PNG 저장 크기 고정
+  const OLD_FONT_URL = 'https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_20-04@1.0/ChosunGs.woff';
 
-  /* ── 서체 ── */
-  const FONTS = [
-    { id:'gugi',     label:'구기 · 굵고 둥근 손맛 (기본)',     family:'Gugi',          google:'Gugi',                 mul:1.0,  strokeDef:8 },
-    { id:'bagel',    label:'베이글팻원 · 동글동글 아주 굵게', family:'Bagel Fat One',  google:'Bagel+Fat+One',        mul:0.86, strokeDef:3 },
-    { id:'jua',      label:'주아 · 둥근 귀여운 고딕',         family:'Jua',            google:'Jua',                  mul:1.0,  strokeDef:7 },
-    { id:'blackhan', label:'블랙한산스 · 힘 있는 굵은 고딕',   family:'Black Han Sans', google:'Black+Han+Sans',       mul:0.92, strokeDef:2 },
-    { id:'dohyeon',  label:'도현 · 단단한 고딕',              family:'Do Hyeon',       google:'Do+Hyeon',             mul:1.02, strokeDef:5 },
-    { id:'dongle',   label:'동글 · 가늘고 귀여운 손글씨',      family:'Dongle',         google:'Dongle:wght@700',      weight:700, mul:1.3,  strokeDef:9 },
-    { id:'gaegu',    label:'개구 · 삐뚤빼뚤 손글씨',          family:'Gaegu',          google:'Gaegu:wght@700',       weight:700, mul:1.26, strokeDef:7 },
-    { id:'notoserif',label:'노토 명조 · 정석 명조 굵게',       family:'Noto Serif KR',  google:'Noto+Serif+KR:wght@900', weight:900, mul:1.0, strokeDef:5 },
-    { id:'nanummy',  label:'나눔명조 · 명조 굵게',            family:'Nanum Myeongjo', google:'Nanum+Myeongjo:wght@800', weight:800, mul:1.0, strokeDef:4 },
+  /* ── 글꼴 (모두 상업용 무료) ── */
+  const FONTS = {
+    gugi:      { family:'Gugi',          google:'Gugi',                   weight:0,   mul:1.00, stack:"'Gugi','Jua',sans-serif" },
+    jua:       { family:'Jua',           google:'Jua',                    weight:0,   mul:0.98, stack:"'Jua','Gugi',sans-serif" },
+    notosans:  { family:'Noto Sans KR',  google:'Noto+Sans+KR:wght@900',  weight:900, mul:0.92, stack:"'Noto Sans KR','Pretendard',sans-serif" },
+    notoserif: { family:'Noto Serif KR', google:'Noto+Serif+KR:wght@900', weight:900, mul:0.94, stack:"'Noto Serif KR',serif" },
+    chosun:    { family:'ChosunGs',      google:null,                     weight:0,   mul:1.00, stack:"'ChosunGs','Noto Serif KR',serif", local:true },
+  };
+
+  /* ── 디자인 스타일 5종 ── */
+  const STYLES = [
+    { id:'hand',     name:'손도장',      desc:'굵고 귀여운 지글지글', font:'gugi',      stroke:9, border:4.8, rough:60, speck:44, bleed:36, ink:'#E5190F', radius:18, jitter:1.5, rtl:false },
+    { id:'modern',   name:'기본 직인',   desc:'깔끔한 고딕',          font:'notosans',  stroke:2, border:5.4, rough:14, speck:12, bleed:10, ink:'#D6281F', radius:9,  jitter:0,   rtl:false },
+    { id:'old',      name:'옛날 도장',   desc:'조선 궁서체 · 고풍',   font:'chosun',    stroke:6, border:6.6, rough:60, speck:44, bleed:28, ink:'#C4161C', radius:3,  jitter:0,   rtl:true  },
+    { id:'official', name:'관인 · 법인', desc:'반듯한 명조 직인',     font:'notoserif', stroke:4, border:5.6, rough:8,  speck:6,  bleed:6,  ink:'#C8102E', radius:0,  jitter:0,   rtl:false },
+    { id:'cute',     name:'동글 손글씨', desc:'주아 · 캐주얼',        font:'jua',       stroke:8, border:5.2, rough:46, speck:26, bleed:34, ink:'#E2451C', radius:24, jitter:4,   rtl:false },
   ];
-  const FONT = (id) => FONTS.find(f => f.id === id) || FONTS[0];
+  const styleOf = (id) => STYLES.find(s => s.id === id) || STYLES[0];
+  const SHAPES = { square:'사각형', circle:'동그라미' };
 
-  const SHAPES = { round:'둥근 사각', square:'각진 사각', circle:'원형', ellipse:'타원형' };
-
+  const initStyle = styleOf('hand');
   const state = {
     text: '당근서비스',
     grid: 'auto',
-    shape: 'round',
-    radius: 14,
-    border: 4.6,
-    font: 'gugi',
-    stroke: 8,
-    ink: '#E5190F',
-    rough: 55, speck: 45, bleed: 35,
+    shape: 'square',
+    style: initStyle.id,
+    ink: initStyle.ink,
+    inkTouched: false,
+    stroke: initStyle.stroke,
+    border: initStyle.border,
+    rough: initStyle.rough,
+    speck: initStyle.speck,
+    bleed: initStyle.bleed,
     seed: 7,
-    size: 15,
   };
 
   /* ── 글자 배치 ── */
-  function autoGrid(n) {
+  function autoGrid(n, shape) {
     if (n <= 1) return [1, 1];
-    if (n <= 3) return [n, 1];       // 2~3자: 세로 한 줄
-    if (n === 4) return [2, 2];
-    if (n <= 6) return [2, 3];       // 5~6자: 2줄 × 3자 (위 3, 아래 2~3)
-    if (n <= 9) return [3, 3];
-    if (n <= 12) return [3, 4];
+    if (shape === 'circle') {
+      if (n <= 3) return [1, n];       // 동그라미: 2~3자는 가로 한 줄
+      if (n === 4) return [2, 2];
+      if (n <= 6) return [2, 3];
+      if (n <= 9) return [3, 3];
+      if (n <= 12) return [3, 4];
+    } else {
+      if (n <= 3) return [n, 1];       // 사각형: 2~3자는 세로 한 줄
+      if (n === 4) return [2, 2];
+      if (n <= 6) return [2, 3];       // 5~6자: 2줄 × 3자
+      if (n <= 9) return [3, 3];
+      if (n <= 12) return [3, 4];
+    }
     const cols = Math.ceil(Math.sqrt(n));
     return [Math.ceil(n / cols), cols];
   }
@@ -60,80 +77,108 @@
     }
     return lines;
   }
-  function layout() {
-    const raw = state.text.replace(/\r/g, '');
+
+  /* c: { text, grid, shape, rtl } */
+  function layout(c) {
+    const raw = String(c.text || '').replace(/\r/g, '');
     const manual = raw.includes('\n');
-    let lines, rows, cols, mode;
+    const chars = [...raw.replace(/\s+/g, '')];
+    let rows, cols, mode, lines = null;
     if (manual) {
-      lines = raw.split('\n').map(s => [...s.replace(/\s+/g, '')]);
-      rows = lines.length;
-      cols = Math.max(1, ...lines.map(l => l.length));
-      if (state.grid !== 'auto') { const [r, c] = state.grid.split('x').map(Number); rows = r; cols = c; mode = 'grid'; }
+      const rawLines = raw.split('\n').map(s => [...s.replace(/\s+/g, '')]);
+      rows = Math.max(1, rawLines.length);
+      cols = Math.max(1, ...rawLines.map(l => l.length));
+      lines = rawLines;
+      if (c.grid !== 'auto') { const g = c.grid.split('x').map(Number); rows = g[0]; cols = g[1]; mode = 'grid'; }
       else mode = 'manual';
     } else {
-      const chars = [...raw.replace(/\s+/g, '')];
-      let [r, c] = autoGrid(chars.length);
-      if (state.grid !== 'auto') { [r, c] = state.grid.split('x').map(Number); mode = 'grid'; }
+      let r, k;
+      [r, k] = autoGrid(chars.length, c.shape);
+      if (c.grid !== 'auto') { const g = c.grid.split('x').map(Number); r = g[0]; k = g[1]; mode = 'grid'; }
       else mode = 'auto';
-      rows = r; cols = c;
-      lines = distribute(chars, rows);
+      rows = Math.max(1, r); cols = Math.max(1, k);
     }
-    // 글자 수보다 줄이 많으면 빈 줄 정리
-    lines = lines.slice(0, rows).map(l => l.slice(0, cols));
-    return { lines, rows, cols, mode, count: lines.reduce((a, l) => a + l.length, 0) };
+    const items = [];
+    if (lines) {
+      lines.slice(0, rows).forEach((line, r) => {
+        const l = line.slice(0, cols);
+        const startC = (cols - l.length) / 2;
+        l.forEach((chr, i) => items.push({ chr, r, c: startC + i }));
+      });
+    } else if (c.rtl) {
+      // 전통 인장 배치: 세로 열, 오른쪽 → 왼쪽
+      const n = Math.min(chars.length, rows * cols);
+      for (let i = 0; i < n; i++) {
+        items.push({ chr: chars[i], r: i % rows, c: cols - 1 - Math.floor(i / rows) });
+      }
+    } else {
+      const dist = distribute(chars, rows);
+      dist.slice(0, rows).forEach((line, r) => {
+        const l = line.slice(0, cols);
+        const startC = (cols - l.length) / 2;
+        l.forEach((chr, i) => items.push({ chr, r, c: startC + i }));
+      });
+    }
+    return { items, rows, cols, mode, count: items.length };
   }
 
   /* ── 도형·글자 영역 ── */
-  function geometry() {
-    const T = state.border, m = 1.2;
-    if (state.shape === 'round' || state.shape === 'square') {
-      return { x0: m + T, y0: m + T, x1: 100 - m - T, y1: 100 - m - T };
-    }
-    if (state.shape === 'circle') {
-      const half = (48 - T) * 0.70;
+  function geometry(c, lay) {
+    const T = c.border, m = 1.2;
+    if (c.shape === 'circle') {
+      const R = 48 - T;
+      if (lay.rows === 1) {
+        return { x0: 50 - R * 0.86, y0: 50 - R * 0.55, x1: 50 + R * 0.86, y1: 50 + R * 0.55 };
+      }
+      const half = R * 0.68;
       return { x0: 50 - half, y0: 50 - half, x1: 50 + half, y1: 50 + half };
     }
-    const rxIn = 46 - T, ryIn = 36 - T;
-    return { x0: 50 - rxIn * 0.74, y0: 50 - ryIn * 0.66, x1: 50 + rxIn * 0.74, y1: 50 + ryIn * 0.66 };
+    const pad = 1.0;
+    return { x0: m + T + pad, y0: m + T + pad, x1: 100 - m - T - pad, y1: 100 - m - T - pad };
   }
-  function shapeMarkup(ink) {
-    const T = state.border, m = 1.2;
-    const sw = T.toFixed(2);
-    if (state.shape === 'circle') {
+  function shapeMarkup(c) {
+    const T = c.border, m = 1.2, sw = T.toFixed(2), ink = c.ink;
+    if (c.shape === 'circle') {
       return `<circle cx="50" cy="50" r="${(48 - T / 2).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
     }
-    if (state.shape === 'ellipse') {
-      return `<ellipse cx="50" cy="50" rx="${(46 - T / 2).toFixed(2)}" ry="${(36 - T / 2).toFixed(2)}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
-    }
-    const rx = state.shape === 'round' ? state.radius : 0;
+    const rx = c.radius;
     const s = 100 - 2 * m - T;
     return `<rect x="${(m + T / 2).toFixed(2)}" y="${(m + T / 2).toFixed(2)}" width="${s.toFixed(2)}" height="${s.toFixed(2)}" rx="${rx}" fill="none" stroke="${ink}" stroke-width="${sw}"/>`;
   }
-  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-  function textMarkup(lay, g, f, ink, fam) {
+  function rnd(i, seed) {
+    const x = Math.sin((i + 1) * 127.1 + seed * 311.7) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  function textMarkup(c, lay, g) {
     const cw = (g.x1 - g.x0) / lay.cols, ch = (g.y1 - g.y0) / lay.rows;
+    const f = c.font;
     const fs = Math.min(cw, ch) * 0.95 * f.mul;
-    const sw = (state.stroke / 100) * fs;
+    const sw = (c.stroke / 100) * fs;
     let out = '';
-    lay.lines.forEach((line, r) => {
-      const n = line.length;
-      const startC = (lay.cols - n) / 2;
-      line.forEach((chr, i) => {
-        const cx = g.x0 + (startC + i + 0.5) * cw;
-        const cy = g.y0 + (r + 0.5) * ch;
-        out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill">${esc(chr)}</text>`;
-      });
+    lay.items.forEach((it, i) => {
+      const cx = g.x0 + (it.c + 0.5) * cw;
+      const cy = g.y0 + (it.r + 0.5) * ch;
+      let tr = '';
+      if (c.jitter) {
+        const ang = (rnd(i, c.seed) * 2 - 1) * c.jitter;
+        const dx = (rnd(i + 50, c.seed) * 2 - 1) * c.jitter * 0.35;
+        const dy = (rnd(i + 90, c.seed) * 2 - 1) * c.jitter * 0.35;
+        tr = ` transform="rotate(${ang.toFixed(2)} ${cx.toFixed(2)} ${cy.toFixed(2)}) translate(${dx.toFixed(2)} ${dy.toFixed(2)})"`;
+      }
+      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${c.fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${c.ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke fill"${tr}>${esc(it.chr)}</text>`;
     });
     return out;
   }
 
   /* ── 손도장 질감 필터 (feTurbulence + feDisplacementMap + 스페클 + 번짐) ── */
-  function filterDefs(fid) {
-    const wob = (state.rough / 100) * 4.6;
-    const spk = state.speck / 100;
-    const bleed = (state.bleed / 100) * 0.55;
-    const seed = state.seed;
+  function filterDefs(fid, c) {
+    const wob = (c.rough / 100) * 4.6;
+    const spk = c.speck / 100;
+    const bleed = (c.bleed / 100) * 0.55;
+    const seed = c.seed;
     let s = `<filter id="${fid}" x="-12%" y="-12%" width="124%" height="124%" color-interpolation-filters="sRGB">`;
     let cur = 'SourceGraphic', n = 0;
     const nx = () => `${fid}-s${++n}`;
@@ -164,39 +209,88 @@
     return s;
   }
 
-  function buildSvg({ suffix = 'p', embed = null, px = null } = {}) {
-    const f = FONT(state.font);
-    const ink = state.ink;
-    const lay = layout();
-    const g = geometry();
-    const fam = embed ? "'StampEmbed', serif" : `'${f.family}', sans-serif`;
+  function buildSvg(c, { suffix = 'p', embed = null, px = null } = {}) {
+    const f = c.font;
+    const lay = layout(c);
+    const g = geometry(c, lay);
+    const fam = embed ? "'StampEmbed', serif" : f.stack;
     const style = embed
-      ? `<style>@font-face{font-family:'StampEmbed';font-weight:${f.weight || 400};src:url(data:font/woff2;base64,${embed}) format('woff2');}</style>`
+      ? `<style>@font-face{font-family:'StampEmbed';font-weight:${f.weight || 400};src:url(data:font/${embed.fmt};base64,${embed.b64}) format('${embed.fmt}');}</style>`
       : '';
     const dim = px ? ` width="${px}" height="${px}"` : '';
     const fid = 'ink-' + suffix;
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${dim} role="img" aria-label="${esc(lay.lines.map(l => l.join('')).join(' ')) || '도장'}">
-<defs>${style}${filterDefs(fid)}</defs>
-<g filter="url(#${fid})" fill="${ink}">
-${shapeMarkup(ink)}
-${textMarkup(lay, g, f, ink, fam)}
-</g>
-</svg>`;
+    const cc = { ...c, fam };
+    const label = lay.items.map(i => i.chr).join('') || '도장';
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"${dim} role="img" aria-label="${esc(label)}">\n<defs>${style}${filterDefs(fid, cc)}</defs>\n<g filter="url(#${fid})" fill="${cc.ink}">\n${shapeMarkup(cc)}\n${textMarkup(cc, lay, g)}\n</g>\n</svg>`;
+  }
+
+  /* ── 설정 객체 만들기 ── */
+  function cfgFrom(styleId, text, grid, shape, ink, seed, use) {
+    const st = styleOf(styleId), f = FONTS[st.font];
+    return {
+      style: st, font: f, text, grid, shape, ink, seed,
+      stroke: use.stroke, border: use.border, rough: use.rough, speck: use.speck, bleed: use.bleed,
+      radius: st.radius, jitter: st.jitter, rtl: st.rtl, fam: f.stack,
+    };
+  }
+  function cfg(styleId, live) {
+    const st = styleOf(styleId || state.style);
+    const use = live ? state : st;
+    return cfgFrom(st.id, state.text, state.grid, state.shape, state.ink, state.seed, use);
+  }
+  function cfgFromState(s) {
+    return cfgFrom(s.style, s.text, s.grid, s.shape, s.ink, s.seed, s);
   }
 
   /* ── 렌더 ── */
   const bigEl = $('stampBig');
   function render() {
-    const lay = layout();
-    bigEl.innerHTML = buildSvg({ suffix: 'p' });
-    ['m10', 'm12', 'm15'].forEach(sfx => { $('mini' + sfx.slice(1)).innerHTML = buildSvg({ suffix: sfx }); });
+    const c = cfg(state.style, true);
+    const lay = layout(c);
+    bigEl.innerHTML = buildSvg(c, { suffix: 'p' });
     const gridTxt = `${lay.rows}줄 × ${lay.cols}자`;
-    $('gridChip').textContent = lay.mode === 'manual' ? `직접 줄바꿈 · ${lay.rows}줄` : `자동 격자 · ${gridTxt}`;
-    if (lay.mode !== 'auto') $('gridChip').textContent = lay.mode === 'manual' ? `직접 줄바꿈 · ${lay.rows}줄` : `선택 격자 · ${gridTxt}`;
+    const chip = $('gridChip');
+    if (lay.mode === 'manual') chip.textContent = `직접 줄바꿈 · ${lay.rows}줄`;
+    else if (lay.mode === 'grid') chip.textContent = `선택 격자 · ${gridTxt}`;
+    else chip.textContent = `자동 격자 · ${gridTxt}`;
     $('stageGrid').textContent = gridTxt;
-    $('stageInfo').textContent = `· ${SHAPES[state.shape]} · ${FONT(state.font).family} · ${state.size}mm`;
-    bigEl.style.setProperty('--mm', state.size);
-    if (bigEl.classList.contains('actual')) bigEl.style.width = state.size + 'mm';
+    $('stageInfo').textContent = `· ${SHAPES[state.shape]} · ${c.style.name} · 표준 ${STD_MM}mm`;
+    renderThumbs();
+  }
+
+  function renderThumbs() {
+    STYLES.forEach(st => {
+      const b = document.querySelector(`#styleGrid [data-style="${st.id}"]`);
+      if (!b) return;
+      const on = st.id === state.style;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.querySelector('.th').innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id });
+    });
+  }
+
+  function buildStyleButtons() {
+    const grid = $('styleGrid');
+    grid.innerHTML = '';
+    STYLES.forEach(st => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'style-b'; b.dataset.style = st.id;
+      b.title = `${st.name} — ${st.desc}`;
+      b.innerHTML = `<span class="th" aria-hidden="true"></span><span class="nm">${st.name}</span><em class="ds">${st.desc}</em>`;
+      b.addEventListener('click', () => selectStyle(st.id));
+      grid.appendChild(b);
+    });
+  }
+
+  function selectStyle(id) {
+    const st = styleOf(id);
+    if (state.style === id) return;
+    state.style = id;
+    state.stroke = st.stroke; state.border = st.border; state.rough = st.rough;
+    state.speck = st.speck; state.bleed = st.bleed;
+    if (!state.inkTouched) state.ink = st.ink;
+    syncUI(); render();
+    if (st.font === 'chosun') loadOldFont().catch(() => {});
   }
 
   /* ── 글꼴 서브셋 내장 (PNG·SVG 저장용) ── */
@@ -207,40 +301,82 @@ ${textMarkup(lay, g, f, ink, fam)}
     for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
     return btoa(bin);
   }
-  async function getSubsetB64(f, chars) {
-    const key = f.id + '|' + chars;
+
+  let oldFontBuf = null, oldFontLoading = null;
+  function loadOldFont() {
+    if (oldFontBuf) return Promise.resolve(oldFontBuf);
+    if (oldFontLoading) return oldFontLoading;
+    oldFontLoading = fetch(OLD_FONT_URL)
+      .then(r => { if (!r.ok) throw new Error('글꼴 응답 ' + r.status); return r.arrayBuffer(); })
+      .then(async buf => {
+        oldFontBuf = buf;
+        try {
+          const face = new FontFace('ChosunGs', buf);
+          await face.load();
+          document.fonts.add(face);
+        } catch (_) {}
+        oldFontLoading = null;
+        render();
+        return buf;
+      })
+      .catch(err => { oldFontLoading = null; throw err; });
+    return oldFontLoading;
+  }
+
+  function charsForEmbed(c) {
+    const set = new Set();
+    layout(c).items.forEach(it => set.add(it.chr));
+    set.add(' ');
+    return [...set].join('');
+  }
+
+  async function getEmbed(c) {
+    const f = c.font;
+    if (f.local) {
+      try {
+        const buf = await loadOldFont();
+        return { b64: b64(buf), fmt: 'woff' };
+      } catch (_) {
+        throw new Error('옛날 도장 글꼴을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.');
+      }
+    }
+    const chars = charsForEmbed(c);
+    const key = f.google + '|' + chars;
     if (fontCache.has(key)) return fontCache.get(key);
     const url = 'https://fonts.googleapis.com/css2?family=' + f.google + '&text=' + encodeURIComponent(chars) + '&display=swap';
-    const css = await (await fetch(url)).text();
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('글꼴 요청 실패');
+    const css = await res.text();
     const m = css.match(/url\((https:[^)]+)\)/);
     if (!m) throw new Error('글꼴 주소 없음');
     const buf = await (await fetch(m[1])).arrayBuffer();
-    const out = b64(buf);
+    const out = { b64: b64(buf), fmt: 'woff2' };
     fontCache.set(key, out);
     return out;
   }
 
-  async function svgToPngBlob(svgStr, px) {
-    const img = new Image();
-    await new Promise((res, rej) => {
-      img.onload = res; img.onerror = () => rej(new Error('SVG 렌더 실패'));
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgStr);
-    });
-    const c = document.createElement('canvas'); c.width = px; c.height = px;
-    c.getContext('2d').drawImage(img, 0, 0, px, px);
-    return await new Promise(r => c.toBlob(r, 'image/png'));
+  async function exportSvgString(c, px = null) {
+    const embed = await getEmbed(c);
+    return buildSvg(c, { suffix: 'e', embed, px });
   }
 
-  function charsForEmbed() {
-    const set = new Set();
-    layout().lines.forEach(l => l.forEach(c => set.add(c)));
-    set.add(' ');
-    return [...set].join('');
-  }
-  async function exportSvgString(px = null) {
-    const f = FONT(state.font);
-    const emb = await getSubsetB64(f, charsForEmbed());
-    return buildSvg({ suffix: 'e', embed: emb, px });
+  async function svgToPngBlob(svgStr, px) {
+    const url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => {
+        img.onload = res;
+        img.onerror = () => rej(new Error('SVG 렌더 실패'));
+        img.src = url;
+      });
+      const c = document.createElement('canvas'); c.width = px; c.height = px;
+      const ctx = c.getContext('2d');
+      ctx.clearRect(0, 0, px, px);
+      ctx.drawImage(img, 0, 0, px, px);
+      return await new Promise(r => c.toBlob(r, 'image/png'));
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   function download(blob, name) {
@@ -249,37 +385,40 @@ ${textMarkup(lay, g, f, ink, fam)}
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
-  const safeName = () => (state.text.replace(/\s+/g, '').slice(0, 12) || '도장').replace(/[\\/:*?"<>|]/g, '');
+  const safeName = (text) => (String(text || '').replace(/\s+/g, '').slice(0, 12) || '도장').replace(/[\\/:*?"<>|]/g, '');
+  const fileTag = (st) => st.name.replace(/\s+/g, '').replace(/·/g, '-');
 
   /* ── 저장 버튼 ── */
   let busy = false;
   async function savePng() {
     if (busy) return; busy = true;
-    const px = +$('pngSize').value;
+    const c = cfg(state.style, true);
     try {
-      const svg = await exportSvgString(px);
-      const blob = await svgToPngBlob(svg, px);
+      const svg = await exportSvgString(c, PNG_PX);
+      const blob = await svgToPngBlob(svg, PNG_PX);
       if (!blob) throw new Error('PNG 변환 실패');
-      download(blob, `도장_${safeName()}_${px}.png`);
-      toast(`투명 PNG 저장 — ${px}×${px}px`);
+      download(blob, `도장_${safeName(state.text)}_${fileTag(c.style)}.png`);
+      toast(`투명 PNG 저장 — ${PNG_PX}×${PNG_PX}px`);
       addRecent();
     } catch (e) { toast('저장 실패: ' + (e.message || e)); }
     busy = false;
   }
   async function saveSvg() {
     if (busy) return; busy = true;
+    const c = cfg(state.style, true);
     try {
-      const svg = await exportSvgString();
-      download(new Blob([svg], { type: 'image/svg+xml' }), `도장_${safeName()}.svg`);
+      const svg = await exportSvgString(c);
+      download(new Blob([svg], { type: 'image/svg+xml' }), `도장_${safeName(state.text)}_${fileTag(c.style)}.svg`);
       toast('SVG 저장 — 글꼴이 안에 들어 있어 어디서나 같은 모양');
     } catch (e) { toast('저장 실패: ' + (e.message || e)); }
     busy = false;
   }
   async function sendToCert() {
     if (busy) return; busy = true;
+    const c = cfg(state.style, true);
     try {
-      const svg = await exportSvgString(1024);
-      const blob = await svgToPngBlob(svg, 1024);
+      const svg = await exportSvgString(c, PNG_PX);
+      const blob = await svgToPngBlob(svg, PNG_PX);
       const dataUrl = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(blob); });
       try { localStorage.setItem('nr_stamp_last_png', dataUrl); } catch (_) { throw new Error('저장 공간 부족'); }
       addRecent();
@@ -288,32 +427,62 @@ ${textMarkup(lay, g, f, ink, fam)}
     } catch (e) { toast('저장 실패: ' + (e.message || e)); busy = false; }
   }
 
-  /* ── 최근 만든 도장 ── */
-  async function addRecent() {
+  /* ── 최근 만든 도장 (설정만 저장하고 미리보기는 SVG로 즉시 렌더) ── */
+  const RECENT_KEY = 'nr_stamp_recent';
+  const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+  function sanitizeState(s) {
+    const out = { ...state };
+    if (!s || typeof s !== 'object') return out;
+    if (typeof s.text === 'string') out.text = s.text;
+    if (typeof s.grid === 'string') out.grid = s.grid;
+    out.shape = (s.shape === 'circle' || s.shape === 'ellipse') ? 'circle' : 'square';
+    out.style = STYLES.some(x => x.id === s.style) ? s.style : 'hand';
+    const st = styleOf(out.style);
+    out.stroke = num(s.stroke, st.stroke);
+    out.border = num(s.border, st.border);
+    out.rough = num(s.rough, st.rough);
+    out.speck = num(s.speck, st.speck);
+    out.bleed = num(s.bleed, st.bleed);
+    out.ink = (typeof s.ink === 'string' && /^#[0-9a-f]{6}$/i.test(s.ink)) ? s.ink : st.ink;
+    out.seed = num(s.seed, 7);
+    out.inkTouched = true;
+    return out;
+  }
+  function readRecent() {
     try {
-      const svg = await exportSvgString(96);
-      const blob = await svgToPngBlob(svg, 96);
-      const thumb = await new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
-      let list = [];
-      try { list = JSON.parse(localStorage.getItem('nr_stamp_recent') || '[]'); } catch (_) {}
-      list.unshift({ s: { ...state }, t: thumb });
-      list = list.slice(0, 6);
-      localStorage.setItem('nr_stamp_recent', JSON.stringify(list));
+      const list = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch (_) { return []; }
+  }
+  function addRecent() {
+    try {
+      const list = readRecent();
+      const snap = { text: state.text, grid: state.grid, shape: state.shape, style: state.style, ink: state.ink,
+        stroke: state.stroke, border: state.border, rough: state.rough, speck: state.speck, bleed: state.bleed, seed: state.seed };
+      const sig = JSON.stringify(snap);
+      const kept = list.filter(it => JSON.stringify(sanitizeState(it.s)) !== sig);
+      kept.unshift({ s: snap });
+      localStorage.setItem(RECENT_KEY, JSON.stringify(kept.slice(0, 6)));
       renderRecent();
     } catch (_) {}
   }
   function renderRecent() {
-    let list = [];
-    try { list = JSON.parse(localStorage.getItem('nr_stamp_recent') || '[]'); } catch (_) {}
+    const list = readRecent();
     const wrap = $('recentWrap'), row = $('recentRow');
     wrap.hidden = !list.length;
     row.innerHTML = '';
-    list.forEach((it) => {
+    list.slice(0, 6).forEach((it, i) => {
+      const s = sanitizeState(it.s);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'recent-item'; b.title = '이 설정 불러오기';
-      const im = document.createElement('img'); im.src = it.t; im.alt = '최근 도장';
-      b.appendChild(im);
-      b.addEventListener('click', () => { Object.assign(state, it.s); syncUI(); render(); toast('최근 도장 설정을 불러왔습니다.'); });
+      b.setAttribute('aria-label', `최근 도장 불러오기: ${s.text}`);
+      b.innerHTML = buildSvg(cfgFromState(s), { suffix: 'r' + i });
+      b.addEventListener('click', () => {
+        Object.assign(state, sanitizeState(it.s));
+        if (styleOf(state.style).font === 'chosun') loadOldFont().catch(() => {});
+        syncUI(); render();
+        toast('최근 도장 설정을 불러왔습니다.');
+      });
       row.appendChild(b);
     });
   }
@@ -322,24 +491,24 @@ ${textMarkup(lay, g, f, ink, fam)}
   function syncUI() {
     $('stampText').value = state.text;
     $('gridSel').value = state.grid;
-    document.querySelectorAll('#shapeGrid .shape-b').forEach(b => b.classList.toggle('on', b.dataset.shape === state.shape));
-    $('radius').value = state.radius; $('radiusVal').textContent = state.radius;
-    $('radiusRow').classList.toggle('off', state.shape !== 'round');
-    $('border').value = state.border; $('borderVal').textContent = state.border + '%';
-    $('fontSel').value = state.font;
-    $('stroke').value = state.stroke; $('strokeVal').textContent = state.stroke + '%';
-    $('inkColor').value = state.ink;
-    document.querySelectorAll('#inkPresets .ink-sw').forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === state.ink.toLowerCase()));
-    $('rough').value = state.rough; $('roughVal').textContent = state.rough + '%';
-    $('speck').value = state.speck; $('speckVal').textContent = state.speck + '%';
-    $('bleed').value = state.bleed; $('bleedVal').textContent = state.bleed + '%';
-    $('sizeSel').value = String(state.size);
+    document.querySelectorAll('#shapeGrid .shape-b').forEach(b => {
+      const on = b.dataset.shape === state.shape;
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('stroke').value = state.stroke; $('strokeVal').textContent = Math.round(state.stroke) + '%';
+    $('border').value = state.border; $('borderVal').textContent = (+state.border).toFixed(1) + '%';
+    $('rough').value = state.rough; $('roughVal').textContent = Math.round(state.rough) + '%';
+    $('speck').value = state.speck; $('speckVal').textContent = Math.round(state.speck) + '%';
+    $('bleed').value = state.bleed; $('bleedVal').textContent = Math.round(state.bleed) + '%';
+    $('inkColor').value = /^#[0-9a-f]{6}$/i.test(state.ink) ? state.ink : '#E5190F';
+    document.querySelectorAll('#inkPresets .ink-sw').forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === String(state.ink).toLowerCase()));
     autoGrow();
   }
   function autoGrow() {
     const ta = $('stampText');
     ta.style.height = 'auto';
-    ta.style.height = Math.min(120, Math.max(48, ta.scrollHeight)) + 'px';
+    ta.style.height = Math.min(120, Math.max(52, ta.scrollHeight)) + 'px';
   }
 
   /* ── 이벤트 ── */
@@ -350,50 +519,30 @@ ${textMarkup(lay, g, f, ink, fam)}
       state.text = b.dataset.t; $('stampText').value = state.text; state.grid = 'auto'; $('gridSel').value = 'auto'; autoGrow(); render();
     });
     $('gridSel').addEventListener('change', e => { state.grid = e.target.value; render(); });
+
     document.querySelectorAll('#shapeGrid .shape-b').forEach(b => b.addEventListener('click', () => {
       state.shape = b.dataset.shape;
-      document.querySelectorAll('#shapeGrid .shape-b').forEach(x => x.classList.toggle('on', x === b));
-      $('radiusRow').classList.toggle('off', state.shape !== 'round');
+      document.querySelectorAll('#shapeGrid .shape-b').forEach(x => {
+        const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
       render();
     }));
-    $('radius').addEventListener('input', e => { state.radius = +e.target.value; $('radiusVal').textContent = state.radius; render(); });
-    $('border').addEventListener('input', e => { state.border = +e.target.value; $('borderVal').textContent = state.border + '%'; render(); });
 
-    const sel = $('fontSel');
-    FONTS.forEach(f => { const o = document.createElement('option'); o.value = f.id; o.textContent = f.label; sel.appendChild(o); });
-    sel.value = state.font;
-    sel.addEventListener('change', e => {
-      state.font = e.target.value;
-      const f = FONT(state.font);
-      state.stroke = f.strokeDef; $('stroke').value = state.stroke; $('strokeVal').textContent = state.stroke + '%';
-      render();
-    });
-    $('stroke').addEventListener('input', e => { state.stroke = +e.target.value; $('strokeVal').textContent = state.stroke + '%'; render(); });
-
-    document.querySelectorAll('#inkPresets .ink-sw').forEach(b => b.addEventListener('click', () => {
-      state.ink = b.dataset.c; $('inkColor').value = state.ink;
-      document.querySelectorAll('#inkPresets .ink-sw').forEach(x => x.classList.toggle('on', x === b));
-      render();
-    }));
-    $('inkColor').addEventListener('input', e => {
-      state.ink = e.target.value;
-      document.querySelectorAll('#inkPresets .ink-sw').forEach(x => x.classList.remove('on'));
-      render();
-    });
-
-    $('rough').addEventListener('input', e => { state.rough = +e.target.value; $('roughVal').textContent = state.rough + '%'; render(); });
-    $('speck').addEventListener('input', e => { state.speck = +e.target.value; $('speckVal').textContent = state.speck + '%'; render(); });
-    $('bleed').addEventListener('input', e => { state.bleed = +e.target.value; $('bleedVal').textContent = state.bleed + '%'; render(); });
+    $('stroke').addEventListener('input', e => { state.stroke = +e.target.value; $('strokeVal').textContent = Math.round(state.stroke) + '%'; render(); });
+    $('border').addEventListener('input', e => { state.border = +e.target.value; $('borderVal').textContent = (+state.border).toFixed(1) + '%'; render(); });
+    $('rough').addEventListener('input', e => { state.rough = +e.target.value; $('roughVal').textContent = Math.round(state.rough) + '%'; render(); });
+    $('speck').addEventListener('input', e => { state.speck = +e.target.value; $('speckVal').textContent = Math.round(state.speck) + '%'; render(); });
+    $('bleed').addEventListener('input', e => { state.bleed = +e.target.value; $('bleedVal').textContent = Math.round(state.bleed) + '%'; render(); });
     $('reseed').addEventListener('click', () => { state.seed = Math.floor(Math.random() * 900) + 10; render(); toast('질감 무늬를 새로 뽑았습니다.'); });
 
-    $('sizeSel').addEventListener('change', e => { state.size = +e.target.value; render(); });
-
-    let actual = false;
-    $('sizeToggle').addEventListener('click', () => {
-      actual = !actual;
-      bigEl.classList.toggle('actual', actual);
-      bigEl.style.width = actual ? `${state.size}mm` : '';
-      $('sizeToggle').textContent = actual ? '크게 보기' : '실물 크기로 보기';
+    document.querySelectorAll('#inkPresets .ink-sw').forEach(b => b.addEventListener('click', () => {
+      state.ink = b.dataset.c; state.inkTouched = true;
+      syncUI(); render();
+    }));
+    $('inkColor').addEventListener('input', e => {
+      state.ink = e.target.value; state.inkTouched = true;
+      document.querySelectorAll('#inkPresets .ink-sw').forEach(x => x.classList.remove('on'));
+      render();
     });
 
     $('savePng').addEventListener('click', savePng);
@@ -410,20 +559,22 @@ ${textMarkup(lay, g, f, ink, fam)}
   let toastT = null;
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
-    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400);
+    clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
   }
 
   function initTheme() {
     let saved = null;
     try { saved = localStorage.getItem('nr_theme'); } catch (_) {}
-    const dark = saved ? saved === 'dark' : window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.theme = saved === 'dark' ? 'dark' : 'light';
   }
 
   initTheme();
+  buildStyleButtons();
   bind();
   syncUI();
   render();
   renderRecent();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => render());
+  setTimeout(() => { loadOldFont().catch(() => {}); }, 400);
 })();
