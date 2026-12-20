@@ -579,6 +579,11 @@
     const t = $('toast'); t.textContent = msg; t.classList.add('show');
     clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600);
   }
+  let renderTimer = 0;
+  function scheduleRender(delay) {
+    clearTimeout(renderTimer);
+    renderTimer = setTimeout(render, delay);
+  }
 
   function initTheme() {
     let saved = null;
@@ -592,7 +597,7 @@
   syncUI();
   render();
   renderRecent();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => render());
-  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => render());
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => scheduleRender(60));
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => scheduleRender(180));
   setTimeout(() => { loadOldFont().catch(() => {}); }, 400);
 })();
