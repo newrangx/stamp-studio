@@ -172,21 +172,20 @@
   function textMarkup(c, lay, g) {
     const cw = (g.x1 - g.x0) / lay.cols, ch = (g.y1 - g.y0) / lay.rows;
     const f = c.font;
-    const fs = Math.min(cw, ch) * 0.95 * f.mul;
-    const sw = (c.stroke / 100) * fs;
+    const baseFs = Math.min(cw, ch) * 0.95 * f.mul;
     let out = '';
     lay.items.forEach((it, i) => {
-      const cx = g.x0 + (it.c + 0.5) * cw;
-      const cy = g.y0 + (it.r + 0.5) * ch;
-      let tr = '';
+      let cx = g.x0 + (it.c + 0.5) * cw;
+      let cy = g.y0 + (it.r + 0.5) * ch;
+      let fs = baseFs;
+      // 손맛 배치: transform(rotate) 없이 좌표·글자 크기만 살짝 흔들어 Chrome 글자 잔상 버그를 피한다
       if (c.jitter) {
-        const ang = (rnd(i, c.seed) * 2 - 1) * c.jitter;
-        const dx = (rnd(i + 50, c.seed) * 2 - 1) * c.jitter * 0.35;
-        const dy = (rnd(i + 90, c.seed) * 2 - 1) * c.jitter * 0.35;
-        tr = ` transform="rotate(${ang.toFixed(2)} ${cx.toFixed(2)} ${cy.toFixed(2)}) translate(${dx.toFixed(2)} ${dy.toFixed(2)})"`;
+        cx += (rnd(i, c.seed) * 2 - 1) * c.jitter * 0.18;
+        cy += (rnd(i + 50, c.seed) * 2 - 1) * c.jitter * 0.35;
+        fs *= 1 + (rnd(i + 90, c.seed) * 2 - 1) * c.jitter * 0.012;
       }
-      // paint-order는 쓰지 않음: Chrome에서 변형(rotate)된 텍스트 + paint-order 조합 시 가는 잔상 줄이 그려지는 버그가 있음 (fill·stroke 같은 색이라 모양 차이 없음)
-      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${c.fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${c.ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round"${tr}>${esc(it.chr)}</text>`;
+      const sw = (c.stroke / 100) * fs;
+      out += `<text x="${cx.toFixed(2)}" y="${cy.toFixed(2)}" font-family="${c.fam}" font-size="${fs.toFixed(2)}"${f.weight ? ` font-weight="${f.weight}"` : ''} text-anchor="middle" dominant-baseline="central" stroke="${c.ink}" stroke-width="${sw.toFixed(2)}" stroke-linejoin="round" stroke-linecap="round">${esc(it.chr)}</text>`;
     });
     return out;
   }
@@ -263,25 +262,10 @@
   /* ── 렌더 ── */
   const bigEl = $('stampBig');
   let uid = 0;   // 매 렌더마다 필터 id를 새로 발급 (같은 id 재사용 시 브라우저 캐시로 생기는 잔상 방지)
-  // innerHTML로 넣은 SVG + transform 텍스트는 Chrome 첫 페인트에 가는 잔상 줄이 생길 수 있음.
-  // 다음 프레임에 transform을 뺸뒀다가 다시 붙여 레이아웃 캐시를 새로 만든다.
-  function paintFix(root) {
-    if (!root) return;
-    requestAnimationFrame(() => {
-      const list = [...root.querySelectorAll('text[transform]')];
-      if (!list.length) return;
-      const vals = list.map(t => t.getAttribute('transform'));
-      list.forEach(t => t.removeAttribute('transform'));
-      requestAnimationFrame(() => {
-        list.forEach((t, i) => { if (t.isConnected) t.setAttribute('transform', vals[i]); });
-      });
-    });
-  }
   function render() {
     const c = cfg(state.style, true);
     const lay = layout(c);
     bigEl.innerHTML = buildSvg(c, { suffix: 'p' + (++uid) });
-    paintFix(bigEl);
     const gridTxt = `${lay.rows}줄 × ${lay.cols}자`;
     const chip = $('gridChip');
     if (lay.mode === 'manual') chip.textContent = `직접 줄바꿈 · ${lay.rows}줄`;
@@ -301,7 +285,6 @@
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       const th = b.querySelector('.th');
       th.innerHTML = buildSvg(cfg(st.id, on), { suffix: 't-' + st.id + '-' + (++uid) });
-      paintFix(th);
     });
   }
 
@@ -513,7 +496,6 @@
       b.type = 'button'; b.className = 'recent-item'; b.title = '이 설정 불러오기';
       b.setAttribute('aria-label', `최근 도장 불러오기: ${s.text}`);
       b.innerHTML = buildSvg(cfgFromState(s), { suffix: 'r' + i + '-' + (++uid) });
-      paintFix(b);
       b.addEventListener('click', () => {
         Object.assign(state, sanitizeState(it.s));
         if (styleOf(state.style).font === 'chosun') loadOldFont().catch(() => {});
